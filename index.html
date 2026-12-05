@@ -86,6 +86,220 @@
     white-space: nowrap;
     transition: opacity 0.28s ease, transform 0.28s ease;
   }
+  #onboarding {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    background: rgba(2, 4, 8, 0.82);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.5s ease, visibility 0s linear 0.5s;
+  }
+  #onboarding[hidden] { display: none; }
+  #onboarding.is-dismissed {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .onboarding-card {
+    position: relative;
+    isolation: isolate;
+    width: min(100%, 500px);
+    overflow: hidden;
+    padding: clamp(28px, 6vw, 48px);
+    border: 1px solid rgba(180, 210, 255, 0.16);
+    border-radius: 24px;
+    background:
+      radial-gradient(circle at 50% 0%, rgba(65, 115, 235, 0.14), transparent 70%),
+      rgba(14, 16, 22, 0.92);
+    box-shadow: 0 24px 90px rgba(0, 0, 0, 0.52), inset 0 1px rgba(255, 255, 255, 0.035);
+    text-align: center;
+    transform: translateY(0) scale(1);
+    transition: transform 0.5s cubic-bezier(0.2, 0.75, 0.25, 1);
+  }
+  #onboarding.is-dismissed .onboarding-card { transform: translateY(10px) scale(0.97); }
+  .onboarding-card::before {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: radial-gradient(ellipse at 50% 100%, rgba(34, 73, 156, 0.08), transparent 58%);
+    content: "";
+    pointer-events: none;
+  }
+  .onboarding-eyebrow {
+    margin: 0 0 12px;
+    color: #8A94A6;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+  }
+  .onboarding-emblem {
+    display: block;
+    width: 108px;
+    height: 80px;
+    margin: 0 auto 18px;
+    overflow: visible;
+    filter: drop-shadow(0 0 14px rgba(106, 157, 255, 0.24));
+  }
+  .onboarding-question {
+    min-height: 2.45em;
+    margin: 0 auto 26px;
+    color: rgba(246, 248, 255, 0.96);
+    font-size: clamp(22px, 5vw, 30px);
+    font-weight: 550;
+    letter-spacing: -0.035em;
+    line-height: 1.24;
+    text-wrap: balance;
+    transition: color 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .onboarding-please {
+    color: #82B1FF;
+    font-size: 0.83em;
+    font-weight: 450;
+    font-style: italic;
+    white-space: nowrap;
+  }
+  .onboarding-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    min-height: 58px;
+    transition: gap 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .onboarding-button {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 54px;
+    padding: 13px 20px;
+    border: 1px solid transparent;
+    border-radius: 14px;
+    color: #fff;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 650;
+    cursor: pointer;
+    transform: scale(1);
+    transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .onboarding-button:focus-visible {
+    outline: 2px solid #D6E8FF;
+    outline-offset: 4px;
+  }
+  .onboarding-yes {
+    border-color: rgba(130, 177, 255, 0.55);
+    background: rgba(43, 84, 184, 0.25);
+    box-shadow: 0 0 24px rgba(82, 136, 255, 0.28), inset 0 1px rgba(255, 255, 255, 0.08);
+  }
+  .onboarding-yes:hover {
+    background: rgba(54, 100, 207, 0.38);
+    box-shadow: 0 0 30px rgba(82, 136, 255, 0.38), inset 0 1px rgba(255, 255, 255, 0.12);
+  }
+  .onboarding-no {
+    border-color: rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.04);
+    color: #8E96A4;
+  }
+  .onboarding-no:hover {
+    border-color: rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.07);
+    color: #C0C6D0;
+  }
+  #onboarding[data-state="1"] .onboarding-yes {
+    transform: scale(1.22);
+    border-color: rgba(130, 177, 255, 0.78);
+    box-shadow: 0 0 30px rgba(82, 136, 255, 0.40), inset 0 1px rgba(255, 255, 255, 0.12);
+  }
+  #onboarding[data-state="1"] .onboarding-no {
+    padding: 10px 16px;
+    font-size: 13px;
+    transform: scale(0.75);
+  }
+  #onboarding[data-state="2"] .onboarding-yes {
+    transform: scale(1.48);
+    border-color: rgba(160, 194, 255, 0.9);
+    box-shadow: 0 0 38px rgba(82, 136, 255, 0.48), inset 0 1px rgba(255, 255, 255, 0.16);
+  }
+  #onboarding[data-state="2"] .onboarding-no {
+    padding: 8px 12px;
+    opacity: 0.48;
+    font-size: 12px;
+    transform: scale(0.5);
+  }
+  #onboarding[data-state="3"] .onboarding-actions { gap: 0; }
+  #onboarding[data-state="3"] .onboarding-yes {
+    flex: 1 1 100%;
+    min-height: 64px;
+    border-color: rgba(178, 202, 255, 0.95);
+    background: linear-gradient(110deg, #24499E, #456FD0, #7D91EE, #456FD0);
+    background-size: 240% 100%;
+    box-shadow: 0 0 42px rgba(82, 136, 255, 0.52), inset 0 1px rgba(255, 255, 255, 0.22);
+    font-size: 17px;
+    animation: onboarding-shimmer 3.2s ease-in-out infinite;
+  }
+  #onboarding[data-state="3"] .onboarding-no {
+    flex: 0 0 0;
+    width: 0;
+    min-width: 0;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    border-width: 0;
+    opacity: 0;
+    pointer-events: none;
+    transform: scale(0);
+  }
+  #onboarding.is-confirmed .onboarding-yes { animation: onboarding-pulse 0.48s ease-out both; }
+  .onboarding-particle {
+    position: absolute;
+    z-index: -1;
+    width: var(--particle-size, 3px);
+    height: var(--particle-size, 3px);
+    border-radius: 50%;
+    background: var(--particle-color, #82B1FF);
+    box-shadow: 0 0 12px currentColor;
+    opacity: 0.68;
+    animation: onboarding-drift var(--particle-duration, 6s) ease-in-out infinite alternate;
+  }
+  .onboarding-particle:nth-of-type(1) { top: 16%; left: 9%; }
+  .onboarding-particle:nth-of-type(2) { top: 23%; right: 8%; }
+  .onboarding-particle:nth-of-type(3) { top: 70%; left: 6%; }
+  .onboarding-particle:nth-of-type(4) { right: 10%; bottom: 17%; }
+  .onboarding-particle:nth-of-type(5) { top: 48%; left: 3%; }
+  .onboarding-particle:nth-of-type(6) { top: 50%; right: 4%; }
+  .onboarding-particle.gold { --particle-color: #FFD980; --particle-size: 2px; }
+  @keyframes onboarding-drift {
+    from { transform: translate3d(0, 0, 0); opacity: 0.35; }
+    to { transform: translate3d(5px, -9px, 0); opacity: 0.86; }
+  }
+  @keyframes onboarding-shimmer {
+    0%, 100% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+  }
+  @keyframes onboarding-pulse {
+    0% { transform: scale(1); }
+    45% { transform: scale(1.08); box-shadow: 0 0 50px rgba(130, 177, 255, 0.75); }
+    100% { transform: scale(1); }
+  }
+  @media (max-width: 420px) {
+    #onboarding { padding: 16px; }
+    .onboarding-card { padding: 28px 22px; }
+    .onboarding-actions { gap: 12px; }
+    .onboarding-button { padding: 12px 14px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #onboarding, .onboarding-card, .onboarding-question, .onboarding-actions, .onboarding-button {
+      transition-duration: 0.01ms !important;
+    }
+    .onboarding-particle, #onboarding[data-state="3"] .onboarding-yes { animation: none; }
+  }
 </style>
 </head>
 <body>
@@ -102,6 +316,45 @@
   <button class="pill" data-flower="tulip">Tulip</button>
   <button class="pill" data-flower="bouquet">Mixed Bouquet</button>
 </nav>
+<div id="onboarding" role="dialog" aria-modal="true" aria-labelledby="onboarding-question" aria-describedby="onboarding-eyebrow" hidden>
+  <div class="onboarding-card">
+    <span class="onboarding-particle" aria-hidden="true"></span>
+    <span class="onboarding-particle gold" aria-hidden="true"></span>
+    <span class="onboarding-particle" aria-hidden="true"></span>
+    <span class="onboarding-particle gold" aria-hidden="true"></span>
+    <span class="onboarding-particle" aria-hidden="true"></span>
+    <span class="onboarding-particle gold" aria-hidden="true"></span>
+    <p class="onboarding-eyebrow" id="onboarding-eyebrow">Botanical Exhibition · Point-Lines</p>
+    <svg class="onboarding-emblem" viewBox="0 0 120 88" role="img" aria-label="Blue water lily crown">
+      <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M60 66C46 59 39 44 43 23c11 9 17 20 17 34C60 41 66 29 78 19c4 21-3 37-18 47Z" stroke="#82B1FF" stroke-width="1.5"/>
+        <path d="M53 62C37 60 24 49 19 31c14 3 25 11 31 25C41 42 39 29 43 14c14 13 19 29 14 44Z" stroke="#6F9CF3" stroke-width="1.35"/>
+        <path d="M67 62c16-2 29-13 34-31-14 3-25 11-31 25 9-14 11-27 7-42-14 13-19 29-14 44Z" stroke="#A8C8FF" stroke-width="1.35"/>
+        <path d="M57 68C39 68 27 62 12 51c18-4 32 0 45 12M63 68c18 0 30-6 45-17-18-4-32 0-45 12" stroke="#6688D3" stroke-width="1.2"/>
+        <path d="M25 57 41 53m54 4L79 53M44 31l9 23m24-29-12 30" stroke="#D6E8FF" stroke-width="0.8" opacity="0.76"/>
+      </g>
+      <g fill="#D6E8FF">
+        <circle cx="43" cy="23" r="1.6"/><circle cx="78" cy="19" r="1.6"/>
+        <circle cx="19" cy="31" r="1.4"/><circle cx="103" cy="31" r="1.4"/>
+        <circle cx="32" cy="46" r="1.2"/><circle cx="88" cy="46" r="1.2"/>
+      </g>
+      <circle cx="60" cy="62" r="5.2" fill="#FFCA62"/>
+      <circle cx="60" cy="62" r="2" fill="#FFF2C2"/>
+      <g fill="#FFD980">
+        <circle cx="52" cy="56" r="1"/><circle cx="68" cy="56" r="1"/>
+        <circle cx="55" cy="52" r="0.8"/><circle cx="65" cy="52" r="0.8"/>
+      </g>
+    </svg>
+    <h1 class="onboarding-question" id="onboarding-question">
+      <span id="onboarding-question-copy">Do you like blue water lilies?</span>
+      <em class="onboarding-please" id="onboarding-please" hidden>(please)</em>
+    </h1>
+    <div class="onboarding-actions">
+      <button class="onboarding-button onboarding-yes" id="onboarding-yes" type="button">Yes</button>
+      <button class="onboarding-button onboarding-no" id="onboarding-no" type="button">No</button>
+    </div>
+  </div>
+</div>
 
 <script>
 // ============================================================================
@@ -1953,6 +2206,14 @@ const FLOWER_META = {
 const FLOWER_KEYS = Object.keys(FLOWER_META);
 let currentFlower = 'waterlily';
 const badgeEl = document.getElementById('badge');
+const onboardingEl = document.getElementById('onboarding');
+const onboardingYes = document.getElementById('onboarding-yes');
+const onboardingNo = document.getElementById('onboarding-no');
+const onboardingQuestionCopy = document.getElementById('onboarding-question-copy');
+const onboardingPlease = document.getElementById('onboarding-please');
+const onboardingStorageKey = 'hasSeenWaterLilyOnboarding';
+let noClickCount = 0;
+let onboardingActive = false;
 
 // Bloom transition state machine: 'closing' -> swap -> 'opening' -> 'idle'
 const bloom = {
@@ -2025,6 +2286,54 @@ applyFlowerGeometry('waterlily');
 bloom.phase = 'opening';
 bloom.progress = 0.0;
 
+function hasSeenWaterLilyOnboarding() {
+  try {
+    return localStorage.getItem(onboardingStorageKey) === 'true';
+  } catch (error) {
+    console.warn('Unable to read the water lily onboarding preference.', error);
+    return false;
+  }
+}
+
+function updateOnboardingState() {
+  onboardingEl.dataset.state = String(noClickCount);
+  onboardingQuestionCopy.textContent = noClickCount === 3
+    ? 'You have no other option'
+    : 'Do you like blue water lilies?';
+  onboardingPlease.hidden = noClickCount !== 2;
+  onboardingNo.disabled = noClickCount === 3;
+  onboardingNo.tabIndex = noClickCount === 3 ? -1 : 0;
+  onboardingNo.setAttribute('aria-hidden', String(noClickCount === 3));
+  if (noClickCount === 3) onboardingYes.focus();
+}
+
+function dismissOnboarding() {
+  try {
+    localStorage.setItem(onboardingStorageKey, 'true');
+  } catch (error) {
+    console.warn('Unable to save the water lily onboarding preference.', error);
+  }
+  if (currentFlower !== 'waterlily') transitionToFlower('waterlily');
+  onboardingActive = false;
+  onboardingEl.setAttribute('aria-hidden', 'true');
+  onboardingEl.classList.add('is-confirmed', 'is-dismissed');
+}
+
+onboardingNo.addEventListener('click', () => {
+  noClickCount = Math.min(3, noClickCount + 1);
+  updateOnboardingState();
+});
+onboardingYes.addEventListener('click', dismissOnboarding);
+
+if (hasSeenWaterLilyOnboarding()) {
+  onboardingEl.setAttribute('aria-hidden', 'true');
+} else {
+  onboardingActive = true;
+  onboardingEl.hidden = false;
+  onboardingEl.dataset.state = '0';
+  onboardingYes.focus();
+}
+
 // Viewport & Responsive Sizing
 let W, H, DPR;
 function resize() {
@@ -2093,6 +2402,25 @@ addEventListener('wheel', e => {
 // Keyboard Navigation: Arrow Keys, Number Keys & Space Pause
 let paused = false, t = 0, last = performance.now();
 addEventListener('keydown', e => {
+  if (onboardingActive) {
+    if (e.key === 'Tab') {
+      const focusable = noClickCount === 3 ? [onboardingYes] : [onboardingYes, onboardingNo];
+      const first = focusable[0], last = focusable[focusable.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      } else if (!focusable.includes(document.activeElement)) {
+        e.preventDefault();
+        first.focus();
+      }
+    } else if (e.key.startsWith('Arrow')) {
+      e.preventDefault();
+    }
+    return;
+  }
   if (e.key === ' ') {
     paused = !paused;
     e.preventDefault();
