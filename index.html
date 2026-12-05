@@ -15,6 +15,9 @@
     user-select: none;
     touch-action: none;
   }
+  body.water-lily-scene {
+    background: radial-gradient(ellipse at 50% 42%, #0b3542 0%, #06131c 48%, #020508 100%);
+  }
   canvas {
     position: fixed;
     inset: 0;
@@ -106,7 +109,7 @@
 // ============================================================================
 const TAU = Math.PI * 2;
 const cv = document.getElementById('gl');
-const gl = cv.getContext('webgl', { antialias: true, alpha: false, preserveDrawingBuffer: true });
+const gl = cv.getContext('webgl', { antialias: true, alpha: true, preserveDrawingBuffer: true });
 
 let _s = 20261110;
 function seedRng(s = 20261110) { _s = s >>> 0; }
@@ -119,9 +122,9 @@ const norm = v => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / 
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const LIGHT = norm([-0.35, 0.55, 0.78]);
 
-let PTS = [], HAIR = [], FIL = [], CONN = [], surfSamples = [];
+let PTS = [], HAIR = [], FIL = [], CONN = [], REF = [], surfSamples = [];
 function clearBuffers() {
-  PTS = []; HAIR = []; FIL = []; CONN = []; surfSamples = [];
+  PTS = []; HAIR = []; FIL = []; CONN = []; REF = []; surfSamples = [];
 }
 function put(arr, p, c, v, seed, flag) {
   arr.push(p[0], p[1], p[2], c[0], c[1], c[2], v[0], v[1], v[2], seed, flag);
@@ -1300,17 +1303,26 @@ function buildBouquetScene() {
 // 11. SPECIES 8: BLUE WATER LILY
 // ============================================================================
 const WATER_LILY_COLORS = {
-  base: [0.12, 0.16, 0.48],
-  blue: [0.25, 0.42, 0.88],
-  bright: [0.46, 0.68, 1.00],
-  pale: [0.78, 0.88, 1.00],
-  shadow: [0.08, 0.10, 0.32],
+  base: [0.22, 0.29, 0.67],
+  blue: [0.36, 0.55, 1.00],
+  bright: [0.40, 0.56, 0.90],
+  pale: [0.78, 0.86, 0.98],
+  shadow: [0.12, 0.12, 0.34],
   gold: [1.00, 0.68, 0.12],
   goldLight: [1.00, 0.90, 0.40],
+  stamenTip: [0.70, 0.61, 0.86],
   padDark: [0.055, 0.20, 0.12],
   padLight: [0.16, 0.38, 0.23],
   padVein: [0.22, 0.43, 0.27]
 };
+
+const WATERLINE = 0;
+
+function addWaterLilyLine(start, vector, color0, color1 = color0) {
+  const seed = rand();
+  put(FIL, start, color0, vector, seed, 0);
+  put(FIL, start, color1, vector, seed, 1);
+}
 
 function addBlueWaterLilyPetal(fr, o, layer, nPts) {
   const S = petalSurface(o);
@@ -1328,12 +1340,11 @@ function addBlueWaterLilyPetal(fr, o, layer, nPts) {
     const W = fr.pt(P), front = n[2] > 0;
     if (!front) n = [-n[0], -n[1], -n[2]];
 
-    const base = layer === 0 ? WATER_LILY_COLORS.shadow : WATER_LILY_COLORS.base;
-    let c = mix3(base, WATER_LILY_COLORS.blue, smooth(0.04, 0.58, u));
-    c = mix3(c, WATER_LILY_COLORS.bright, smooth(0.52, 0.94, u) * (0.34 + 0.16 * layer));
-    c = mix3(c, WATER_LILY_COLORS.pale, smooth(0.84, 1.0, u) * 0.52);
+    let c = mix3(WATER_LILY_COLORS.pale, WATER_LILY_COLORS.blue, smooth(0.02, 0.48, u));
+    c = mix3(c, WATER_LILY_COLORS.base, smooth(0.62, 1.0, u) * 0.78);
+    c = mix3(c, WATER_LILY_COLORS.bright, Math.exp(-(v * v) / 0.055) * (0.12 + 0.06 * layer));
     const vein = 0.5 + 0.5 * Math.cos(v * 12.0 + u * 3.4);
-    c = mix3(c, WATER_LILY_COLORS.pale, (1.0 - vein) * 0.12);
+    c = mix3(c, WATER_LILY_COLORS.pale, (1.0 - vein) * 0.10);
     c = mix3(c, WATER_LILY_COLORS.shadow, smooth(0.72, 1.0, av) * 0.16);
     if (!front) c = mix3(c, WATER_LILY_COLORS.shadow, 0.20);
 
@@ -1341,27 +1352,89 @@ function addBlueWaterLilyPetal(fr, o, layer, nPts) {
     const spec = Math.pow(Math.max(0, n[0] * -LIGHT[0] + n[1] * LIGHT[1] + n[2] * LIGHT[2]), 10);
     const sh = (0.42 + 0.76 * diff + 0.32 * spec) * (0.76 + 0.24 * smooth(0, 0.25, u)) * rnd(0.88, 1.14);
     c = [Math.min(1, c[0] * sh), Math.min(1, c[1] * sh), Math.min(1, c[2] * sh)];
-    put(PTS, W, c, [0, 0, 0], rand(), 0);
+    put(PTS, W, c, n, u, 0);
     if (i % 16 === 0) surfSamples.push(W);
   }
 
-  for (let i = 0; i < 18; i++) {
+  for (const v of [-0.98, 0, 0.98]) {
+    const segments = v === 0 ? 20 : 16;
+    for (let i = 0; i < segments; i++) {
+      const u0 = 0.055 + 0.89 * i / segments, u1 = 0.055 + 0.89 * (i + 1) / segments;
+      const p0 = S.pos(u0, v), p1 = S.pos(u1, v);
+      const start = fr.pt(p0);
+      const vector = fr.dir([p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]]);
+      const midrib = v === 0;
+      addWaterLilyLine(start, vector, midrib ? WATER_LILY_COLORS.bright : WATER_LILY_COLORS.blue,
+        midrib ? WATER_LILY_COLORS.pale : WATER_LILY_COLORS.bright);
+    }
+  }
+
+  for (let i = 0; i < 8; i++) {
     const u = 0.12 + 0.84 * rand(), v = rand() < 0.5 ? -1 : 1;
     const P = S.pos(u, v), Q = S.pos(Math.min(1.02, u + 0.025), v * 1.2);
     let d = norm([Q[0] - P[0], Q[1] - P[1], Q[2] - P[2]]);
-    d = norm([d[0] + rnd(-0.16, 0.16), d[1] + rnd(-0.16, 0.16), d[2] + rnd(-0.16, 0.16)]);
-    const V = fr.dir(d).map(x => x * o.L * rnd(0.018, 0.045));
+    d = norm([d[0] + rnd(-0.10, 0.10), d[1] + rnd(-0.10, 0.10), d[2] + rnd(-0.10, 0.10)]);
+    const V = fr.dir(d).map(x => x * o.L * rnd(0.014, 0.028));
     const W = fr.pt(P), seed = rand();
     put(HAIR, W, WATER_LILY_COLORS.blue, V, seed, 0);
     put(HAIR, W, WATER_LILY_COLORS.pale, V, seed, 1);
   }
 }
 
-function addBlueWaterLily(center, axis, L) {
+function addBlueWaterLilySepal(fr, o) {
+  const S = petalSurface(o);
+  for (let i = 0; i < 1900; i++) {
+    const u = Math.pow(rand(), 0.86), v = rnd(-1, 1), av = Math.abs(v);
+    const P = S.pos(u, v), e = 0.004;
+    const Pu = S.pos(u + e, v), Pv = S.pos(u, v + e);
+    let nl = norm(cross(
+      [Pu[0] - P[0], Pu[1] - P[1], Pu[2] - P[2]],
+      [Pv[0] - P[0], Pv[1] - P[1], Pv[2] - P[2]]
+    ));
+    const ni = S.inner(u);
+    if (nl[0] * ni[0] + nl[1] * ni[1] + nl[2] * ni[2] < 0) nl = [-nl[0], -nl[1], -nl[2]];
+    let n = fr.dir(nl);
+    const front = n[2] > 0;
+    if (!front) n = [-n[0], -n[1], -n[2]];
+    let c = mix3([0.16, 0.12, 0.20], [0.22, 0.25, 0.14], smooth(0.08, 0.88, u));
+    c = mix3(c, [0.33, 0.20, 0.30], smooth(0.72, 1.0, av) * 0.54);
+    if (!front) c = mix3(c, [0.12, 0.09, 0.13], 0.28);
+    const diff = Math.max(0, n[0] * LIGHT[0] + n[1] * LIGHT[1] + n[2] * LIGHT[2]);
+    const sh = (0.42 + 0.72 * diff) * rnd(0.88, 1.12);
+    const W = fr.pt(P);
+    put(PTS, W, c.map(x => Math.min(1, x * sh)), n, u, 0);
+    if (i % 16 === 0) surfSamples.push(W);
+  }
+  for (const v of [-0.98, 0.98]) {
+    for (let i = 0; i < 17; i++) {
+      const u0 = 0.05 + 0.9 * i / 17, u1 = 0.05 + 0.9 * (i + 1) / 17;
+      const p0 = S.pos(u0, v), p1 = S.pos(u1, v);
+      addWaterLilyLine(fr.pt(p0), fr.dir([p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]]), [0.25, 0.20, 0.24], [0.35, 0.27, 0.28]);
+    }
+  }
+}
+
+function addBlueWaterLily(center, axis, L, openness) {
+  const openingDelta = openness - 0.75;
+  const sepals = frame(center, axis), sepalPhase = rnd(0, TAU);
+  for (let i = 0; i < 4; i++) {
+    const az = sepalPhase + i * TAU / 4 + rnd(-0.05, 0.05);
+    const petalL = L * rnd(0.84, 0.94);
+    addBlueWaterLilySepal(sepals, {
+      L: petalL, W: petalL * 0.22, az,
+      r0: 0.025, wp1: 0.76, wp2: 0.70,
+      phi0: 1.10 + rnd(-0.04, 0.04),
+      a1: 0.34 + openingDelta * 0.10,
+      a2: 0.32 + openingDelta * 0.18,
+      tw: rnd(-0.10, 0.10), bend: rnd(-0.025, 0.025),
+      k: 0.24, ruf: 0.035, fr: 11, ph: rnd(0, TAU), keel: 0.035
+    });
+  }
+
   const whorls = [
-    { count: 16, length: 1.00, width: 0.205, rise: 0.00, phi: 0.32, a1: 0.42, a2: 0.56, layer: 0, points: 2700 },
-    { count: 13, length: 0.82, width: 0.185, rise: 0.045, phi: 0.20, a1: 0.35, a2: 0.45, layer: 1, points: 2300 },
-    { count: 8, length: 0.62, width: 0.15, rise: 0.11, phi: 0.10, a1: 0.24, a2: 0.28, layer: 2, points: 1900 }
+    { count: 15, length: 1.00, width: 0.19, rise: 0.00, phi: 0.30, a1: 0.49, a2: 0.325, spread: 0.70, layer: 0, points: 2700 },
+    { count: 12, length: 0.82, width: 0.175, rise: 0.045, phi: 0.14, a1: 0.35, a2: 0.285, spread: 0.40, layer: 1, points: 2300 },
+    { count: 9, length: 0.64, width: 0.15, rise: 0.085, phi: 0.04, a1: 0.18, a2: 0.14, spread: 0.18, layer: 2, points: 1900 }
   ];
   for (const whorl of whorls) {
     const fr = frame([center[0], center[1], center[2]], axis);
@@ -1378,9 +1451,9 @@ function addBlueWaterLily(center, axis, L) {
         r0: 0.035,
         wp1: 0.74,
         wp2: 0.72,
-        phi0: whorl.phi + rnd(-0.05, 0.05),
-        a1: whorl.a1 + rnd(-0.06, 0.06),
-        a2: whorl.a2 + rnd(-0.08, 0.08),
+        phi0: whorl.phi + (0.75 - openness) * 0.28 + rnd(-0.04, 0.04),
+        a1: whorl.a1 + openingDelta * whorl.spread * 0.78 + rnd(-0.035, 0.035),
+        a2: whorl.a2 + openingDelta * whorl.spread * 1.04 + rnd(-0.045, 0.045),
         tw: rnd(-0.20, 0.20),
         bend: rnd(-0.045, 0.045),
         k: rnd(0.18, 0.28),
@@ -1394,92 +1467,136 @@ function addBlueWaterLily(center, axis, L) {
   }
 
   const fr = frame(center, axis);
-  for (let i = 0; i < 2400; i++) {
-    const th = rnd(0, TAU), r = 0.15 * L * Math.sqrt(rand()), z = 0.20 * L + rnd(-0.018, 0.018) * L;
+  for (let i = 0; i < 3600; i++) {
+    const th = rnd(0, TAU), r = 0.15 * L * Math.sqrt(rand()), z = 0.22 * L + rnd(-0.018, 0.018) * L;
     const p = fr.pt([r * Math.cos(th), r * Math.sin(th), z]);
-    const c = mix3(WATER_LILY_COLORS.gold, WATER_LILY_COLORS.goldLight, smooth(0.01, 0.12 * L, r));
-    const sh = rnd(0.76, 1.20);
+    const c = mix3(WATER_LILY_COLORS.gold, WATER_LILY_COLORS.goldLight, smooth(0.015, 0.15 * L, r));
+    const sh = rnd(0.86, 1.28);
     put(PTS, p, c.map(x => Math.min(1, x * sh)), [0, 0, 0], rand(), 0);
   }
 
-  for (let i = 0; i < 88; i++) {
-    const a = i * TAU / 88 + rnd(-0.018, 0.018);
-    const len = L * rnd(0.22, 0.34), r = L * rnd(0.07, 0.14);
-    const start = fr.pt([r * Math.cos(a), r * Math.sin(a), 0.18 * L]);
-    const V = fr.dir([Math.cos(a) * len * 0.18, Math.sin(a) * len * 0.18, len]);
-    const seed = rand();
-    put(FIL, start, WATER_LILY_COLORS.gold, V, seed, 0);
-    put(FIL, start, WATER_LILY_COLORS.goldLight, V, seed, 1);
-    for (let k = 0; k < 18; k++) {
-      const t = 0.82 + rand() * 0.18, p = [start[0] + V[0] * t, start[1] + V[1] * t, start[2] + V[2] * t];
+  for (let i = 0; i < 52; i++) {
+    const a = i * TAU / 52 + rnd(-0.025, 0.025);
+    const length = L * rnd(0.24, 0.38), baseR = L * rnd(0.035, 0.065), tipR = L * rnd(0.10, 0.15);
+    const segments = 5;
+    for (let s = 0; s < segments; s++) {
+      const t0 = s / segments, t1 = (s + 1) / segments;
+      const r0 = baseR + (tipR - baseR) * t0 + 0.025 * L * Math.sin(Math.PI * t0);
+      const r1 = baseR + (tipR - baseR) * t1 + 0.025 * L * Math.sin(Math.PI * t1);
+      const p0 = [r0 * Math.cos(a), r0 * Math.sin(a), 0.20 * L + length * t0];
+      const p1 = [r1 * Math.cos(a), r1 * Math.sin(a), 0.20 * L + length * t1];
+      const color0 = mix3(WATER_LILY_COLORS.gold, WATER_LILY_COLORS.stamenTip, t0 * 0.78);
+      const color1 = mix3(WATER_LILY_COLORS.gold, WATER_LILY_COLORS.stamenTip, t1 * 0.78);
+      addWaterLilyLine(fr.pt(p0), fr.dir([p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]]), color0, color1);
+    }
+    const tip = fr.pt([tipR * Math.cos(a), tipR * Math.sin(a), 0.20 * L + length]);
+    for (let k = 0; k < 10; k++) {
+      const p = [tip[0] + rnd(-0.012, 0.012), tip[1] + rnd(-0.012, 0.012), tip[2] + rnd(-0.012, 0.012)];
       put(PTS, p, WATER_LILY_COLORS.goldLight, [0, 0, 0], rand(), 0);
     }
   }
 }
 
-function addWaterLilyPad(center, radius, rotation) {
-  const gap = 0.46, samples = 7200;
+function waterLilyPadPoint(center, radius, rotation, angle, r, lip) {
+  const rr = r * radius;
+  const localX = rr * Math.cos(angle), localZ = rr * Math.sin(angle);
+  const x = center[0] + localX * Math.cos(rotation) - localZ * Math.sin(rotation);
+  const z = center[2] + localX * Math.sin(rotation) + localZ * Math.cos(rotation);
+  const edge = smooth(0.78, 1.0, r);
+  const y = center[1] + 0.025 * (1 - r * r) + edge * lip * (0.5 + 0.5 * Math.cos(angle * 8 + rotation));
+  return [x, y, z];
+}
+
+function addWaterLilyPad(center, radius, rotation, lip = 0.012) {
+  const gap = 0.72, samples = 7200;
   for (let i = 0; i < samples; i++) {
-    const theta = Math.PI + gap * 0.5 + rand() * (TAU - gap);
-    const r = Math.sqrt(rand()), rr = r * radius;
-    const localX = rr * Math.cos(theta), localZ = rr * Math.sin(theta);
-    const x = center[0] + localX * Math.cos(rotation) - localZ * Math.sin(rotation);
-    const z = center[2] + localX * Math.sin(rotation) + localZ * Math.cos(rotation);
-    const edge = smooth(0.72, 1.0, r);
-    const y = center[1] + 0.035 * (1 - r * r) + edge * (0.022 + 0.026 * Math.cos(theta * 10 + rotation));
-    const p = [x, y, z], vein = 0.5 + 0.5 * Math.cos(theta * 16);
+    const angle = Math.PI + gap * 0.5 + rand() * (TAU - gap);
+    const r = Math.sqrt(rand()), p = waterLilyPadPoint(center, radius, rotation, angle, r, lip);
+    const vein = 0.5 + 0.5 * Math.cos(angle * 16);
     let c = mix3(WATER_LILY_COLORS.padDark, WATER_LILY_COLORS.padLight, 0.22 + 0.42 * (1 - r) + 0.16 * vein);
     if (rand() < 0.003) c = mix3(c, [0.66, 0.86, 0.54], 0.48);
     put(PTS, p, c, [0, 0, 0], rand(), 0);
   }
 
-  for (let i = 0; i < 24; i++) {
-    const a = rotation + i * TAU / 24;
-    const start = [center[0], center[1] + 0.045, center[2]];
-    const end = [center[0] + Math.cos(a) * radius * 0.94, center[1] + 0.018, center[2] + Math.sin(a) * radius * 0.94];
-    const V = [end[0] - start[0], end[1] - start[1], end[2] - start[2]], seed = rand();
-    put(FIL, start, WATER_LILY_COLORS.padVein, V, seed, 0);
-    put(FIL, start, mix3(WATER_LILY_COLORS.padVein, WATER_LILY_COLORS.padLight, 0.55), V, seed, 1);
+  for (let i = 0; i < 18; i++) {
+    const angle = i * TAU / 18;
+    if (Math.abs(Math.atan2(Math.sin(angle - Math.PI), Math.cos(angle - Math.PI))) < gap * 0.65) continue;
+    for (let s = 0; s < 7; s++) {
+      const r0 = 0.10 + 0.76 * s / 7, r1 = 0.10 + 0.76 * (s + 1) / 7;
+      const p0 = waterLilyPadPoint(center, radius, rotation, angle, r0, lip);
+      const p1 = waterLilyPadPoint(center, radius, rotation, angle, r1, lip);
+      addWaterLilyLine(p0, [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]], WATER_LILY_COLORS.padVein);
+      if (s === 3 && i % 2 === 0) {
+        for (const side of [-1, 1]) {
+          const branch0 = waterLilyPadPoint(center, radius, rotation, angle, 0.45, lip);
+          const branch1 = waterLilyPadPoint(center, radius, rotation, angle + side * 0.16, 0.67, lip);
+          addWaterLilyLine(branch0, [branch1[0] - branch0[0], branch1[1] - branch0[1], branch1[2] - branch0[2]], WATER_LILY_COLORS.padVein);
+        }
+      }
+    }
   }
 }
 
 function addWaterLilyRipples(center, radius) {
-  const rings = [radius * 1.08, radius * 1.22];
+  const rings = [radius * 1.55, radius * 2.35];
   for (let r = 0; r < rings.length; r++) {
-    const segments = 72;
+    const segments = 48;
     for (let i = 0; i < segments; i++) {
       const a0 = i * TAU / segments, a1 = (i + 1) * TAU / segments;
-      if ((i + r * 9) % 4 === 0) continue;
-      const col = [0.16 + r * 0.025, 0.34 + r * 0.04, 0.56 + r * 0.04];
-      put(CONN, [center[0] + Math.cos(a0) * rings[r], center[1], center[2] + Math.sin(a0) * rings[r]], col, [0, 0, 0], rand(), 0);
-      put(CONN, [center[0] + Math.cos(a1) * rings[r], center[1], center[2] + Math.sin(a1) * rings[r]], col, [0, 0, 0], rand(), 0);
+      if ((i + r * 7) % 3 === 0) continue;
+      const col = [0.12 + r * 0.018, 0.28 + r * 0.025, 0.42 + r * 0.04];
+      addWaterLilyLine(
+        [center[0] + Math.cos(a0) * rings[r], WATERLINE, center[2] + Math.sin(a0) * rings[r]],
+        [Math.cos(a1) * rings[r] - Math.cos(a0) * rings[r], 0, Math.sin(a1) * rings[r] - Math.sin(a0) * rings[r]],
+        col
+      );
     }
+  }
+}
+
+function addWaterLilyReflections() {
+  for (let i = 0; i + 10 < PTS.length; i += 33) {
+    const height = PTS[i + 1] - WATERLINE;
+    if (height < 0.08) continue;
+    const fade = 0.22 * Math.exp(-height * 0.38);
+    put(REF,
+      [PTS[i] + Math.sin(i * 0.01) * 0.018, WATERLINE - height * 0.70, PTS[i + 2] - 0.025],
+      [PTS[i + 3] * fade * 0.56, PTS[i + 4] * fade * 0.72, PTS[i + 5] * fade],
+      [0, 0, 0], rand(), 0
+    );
   }
 }
 
 function buildBlueWaterLilyScene() {
   const pads = [
-    { c: [-0.92, -1.62, 0.10], r: 0.86, a: 0.22 },
-    { c: [0.20, -1.68, 0.46], r: 0.98, a: 1.05 },
-    { c: [1.00, -1.64, -0.46], r: 0.68, a: -0.55 },
-    { c: [-0.22, -1.73, -0.82], r: 0.66, a: 2.10 }
+    { c: [-0.95, WATERLINE, 0.25], r: 0.80, a: 0.10, lip: 0.035 },
+    { c: [0.55, WATERLINE, 0.58], r: 0.84, a: -0.58, lip: 0.012 },
+    { c: [1.10, WATERLINE, -0.60], r: 0.63, a: 1.08, lip: 0.030 },
+    { c: [-0.50, WATERLINE, -0.90], r: 0.65, a: 1.82, lip: 0.012 }
   ];
   const blooms = [
-    { c: [-0.72, 0.34, 0.06], a: [-0.32, 0.18, 0.93], L: 0.94, pad: 0 },
-    { c: [0.55, 0.47, 0.02], a: [0.18, 0.12, 0.97], L: 1.02, pad: 1 },
-    { c: [-0.10, -0.18, 0.72], a: [0.16, 0.03, 0.98], L: 0.79, pad: 3 }
+    { c: [-0.35, 1.92, 0.04], a: [-0.08, 0.88, 0.47], L: 0.94, opening: 0.75, base: [-0.12, WATERLINE, 0.00] },
+    { c: [1.02, 1.82, -0.08], a: [0.18, 0.87, 0.46], L: 1.02, opening: 0.95, base: [1.42, WATERLINE, 0.12] },
+    { c: [-0.18, 1.38, 0.64], a: [0.14, 0.78, 0.60], L: 0.79, opening: 0.45, base: [-0.18, WATERLINE, -0.16] }
   ];
 
   for (const pad of pads) {
-    addWaterLilyPad(pad.c, pad.r, pad.a);
-    addWaterLilyRipples(pad.c, pad.r);
+    addWaterLilyPad(pad.c, pad.r, pad.a, pad.lip);
   }
   for (const bloom of blooms) {
-    const pad = pads[bloom.pad].c;
-    const ctrl = [bloom.c[0] * 0.4 + pad[0] * 0.6, -0.78, bloom.c[2] * 0.4 + pad[2] * 0.6];
-    addStem(bloom.c, ctrl, pad, 0.030, 3400, [0.08, 0.22, 0.13], [0.24, 0.44, 0.22]);
-    addBlueWaterLily(bloom.c, bloom.a, bloom.L);
+    const bend = bloom.c[0] < 0 ? 0.08 : -0.08;
+    const ctrl = [(bloom.c[0] + bloom.base[0]) * 0.5 + bend, WATERLINE + 0.62, (bloom.c[2] + bloom.base[2]) * 0.5 - bend * 0.45];
+    addStem(bloom.c, ctrl, bloom.base, 0.024, 3200, [0.12, 0.09, 0.07], [0.24, 0.24, 0.14]);
+    addWaterLilyRipples(bloom.base, 0.16);
+    addBlueWaterLily(bloom.c, bloom.a, bloom.L, bloom.opening);
   }
+
+  for (let i = 0; i < 180; i++) {
+    const p = [rnd(-2.2, 2.2), rnd(0.25, 3.2), rnd(-1.6, -0.9)];
+    const c = mix3([0.035, 0.12, 0.18], [0.18, 0.38, 0.52], rand());
+    put(PTS, p, c, [0, 0, 0], rand(), 0);
+  }
+  addWaterLilyReflections();
 }
 
 // ============================================================================
@@ -1489,8 +1606,9 @@ const VS = `
 attribute vec3 aPos, aCol, aVec;
 attribute vec2 aSF;
 uniform mat3 uR;
-uniform float uT, uF, uAsp, uPs, uAlpha, uBias, uHair, uCamW, uCamY, uBloom, uDir;
+uniform float uT, uF, uAsp, uPs, uAlpha, uBias, uHair, uCamW, uCamY, uBloom, uDir, uPoint, uRim;
 varying vec4 vC;
+varying float vRim;
 
 vec3 flow(vec3 p, float t) {
   return vec3(
@@ -1542,7 +1660,15 @@ void main() {
   vec3 q = uR * p;
   float w = uCamW - q.z;
   gl_Position = vec4(q.x * uF / uAsp, (q.y + uCamY) * uF, (-q.z * 0.15 - uBias) * w, w);
-  gl_PointSize = uPs * (0.35 + 0.65 * unfurl) * uCamW / w;
+  float hasNormal = uRim * step(0.5, length(aVec));
+  float tipAttenuation = 1.0 - 0.18 * hasNormal * smoothstep(0.70, 1.0, s);
+  gl_PointSize = uPs * (0.35 + 0.65 * unfurl) * uCamW / w * tipAttenuation;
+  vec3 normal = uR * aVec;
+  float normalLength = length(normal);
+  if (normalLength > 0.001) normal /= normalLength;
+  else normal = vec3(0.0, 0.0, 1.0);
+  vec3 viewDir = normalize(vec3(-q.x, -q.y, uCamW - q.z));
+  vRim = hasNormal * pow(1.0 - abs(dot(normal, viewDir)), 2.5);
   float fade = smoothstep(0.0, 0.35, b);
   vC = vec4(aCol * (0.45 + 0.55 * fade), uAlpha * fade * (1.0 - 0.45 * tip));
 }
@@ -1551,8 +1677,19 @@ void main() {
 const FS = `
 precision mediump float;
 varying vec4 vC;
+varying float vRim;
+uniform float uPoint;
 void main() {
-  gl_FragColor = vC;
+  vec4 color = vC;
+  color.rgb = mix(color.rgb, vec3(0.48, 0.70, 1.0), clamp(vRim * 0.78, 0.0, 0.78));
+  if (uPoint > 0.5) {
+    float radius = length(gl_PointCoord - vec2(0.5));
+    float falloff = 1.0 - smoothstep(0.20, 0.50, radius);
+    if (falloff < 0.025) discard;
+    color.rgb *= falloff;
+    color.a *= falloff;
+  }
+  gl_FragColor = color;
 }
 `;
 
@@ -1575,7 +1712,7 @@ gl.useProgram(prog);
 const loc = {};
 for (const n of ['aPos', 'aCol', 'aVec', 'aSF']) loc[n] = gl.getAttribLocation(prog, n);
 const U = {};
-for (const n of ['uR', 'uT', 'uF', 'uAsp', 'uPs', 'uAlpha', 'uBias', 'uHair', 'uCamW', 'uCamY', 'uBloom', 'uDir']) {
+for (const n of ['uR', 'uT', 'uF', 'uAsp', 'uPs', 'uAlpha', 'uBias', 'uHair', 'uCamW', 'uCamY', 'uBloom', 'uDir', 'uPoint', 'uRim']) {
   U[n] = gl.getUniformLocation(prog, n);
 }
 
@@ -1583,7 +1720,8 @@ const B = {
   pts:  { b: gl.createBuffer(), n: 0 },
   hair: { b: gl.createBuffer(), n: 0 },
   fil:  { b: gl.createBuffer(), n: 0 },
-  conn: { b: gl.createBuffer(), n: 0 }
+  conn: { b: gl.createBuffer(), n: 0 },
+  ref:  { b: gl.createBuffer(), n: 0 }
 };
 
 function uploadBuf(slot, arr) {
@@ -1602,7 +1740,7 @@ function bindBuf(o) {
 }
 
 const FLOWER_META = {
-  waterlily: { label: 'Blue Water Lily · Point-Lines',camW: 7.6, camY: 0.18, spanY: 2.65, spanX: 2.80, build: buildBlueWaterLilyScene },
+  waterlily: { label: 'Blue Water Lily · Point-Lines', camW: 7.6, camY: -1.42, spanY: 2.65, spanX: 2.80, build: buildBlueWaterLilyScene },
   lily:      { label: 'Stargazer Lily · Point-Lines', camW: 6.2, camY: 0.24, spanY: 2.15, spanX: 1.95, build: buildLilyScene },
   rose:      { label: 'Garden Rose · Point-Lines',    camW: 7.2, camY: 0.26, spanY: 2.65, spanX: 2.45, build: buildRoseScene },
   spider:    { label: 'Red Spider Lily · Point-Lines',camW: 7.6, camY: 0.28, spanY: 2.85, spanX: 2.65, build: buildSpiderLilyScene },
@@ -1629,6 +1767,7 @@ function applyFlowerGeometry(key) {
   const meta = FLOWER_META[key];
   if (!meta) return;
   currentFlower = key;
+  document.body.classList.toggle('water-lily-scene', key === 'waterlily');
 
   badgeEl.style.opacity = '0';
   badgeEl.style.transform = 'translateX(-50%) translateY(-4px)';
@@ -1652,6 +1791,7 @@ function applyFlowerGeometry(key) {
   uploadBuf(B.hair, HAIR);
   uploadBuf(B.fil, FIL);
   uploadBuf(B.conn, CONN);
+  uploadBuf(B.ref, REF);
 }
 
 function transitionToFlower(key, dir = 1.0) {
@@ -1812,7 +1952,7 @@ function frameLoop(now) {
   const baseF = Math.min(meta.camW / meta.spanY, (meta.camW * asp) / meta.spanX);
 
   gl.depthMask(true);
-  gl.clearColor(0, 0, 0, 1);
+  gl.clearColor(0, 0, 0, currentFlower === 'waterlily' ? 0 : 1);
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   gl.enable(gl.DEPTH_TEST);
   gl.depthFunc(gl.LEQUAL);
@@ -1828,18 +1968,30 @@ function frameLoop(now) {
   gl.uniform1f(U.uBloom, bloom.progress);
   gl.uniform1f(U.uDir, bloom.dir);
 
-  // 1. Opaque point-cloud pass
+  // 1. Soft-edged point-cloud pass; depth writes keep overlapping surfaces coherent
   gl.disable(gl.BLEND);
   gl.depthMask(true);
   gl.uniform1f(U.uAlpha, 1.0);
   gl.uniform1f(U.uBias, 0.0);
+  gl.uniform1f(U.uPoint, 1.0);
+  gl.uniform1f(U.uRim, currentFlower === 'waterlily' ? 1.0 : 0.0);
   bindBuf(B.pts);
   gl.drawArrays(gl.POINTS, 0, B.pts.n);
 
-  // 2. Blended gossamer background lines, continuous stamen filaments & cilia
+  // 2. Subdued water reflections and blended botanical lines
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
   gl.depthMask(false);
+  if (B.ref.n > 0) {
+    gl.uniform1f(U.uAlpha, 0.32);
+    gl.uniform1f(U.uBias, 0.004);
+    gl.uniform1f(U.uPoint, 1.0);
+    gl.uniform1f(U.uRim, 0.0);
+    bindBuf(B.ref);
+    gl.drawArrays(gl.POINTS, 0, B.ref.n);
+  }
+  gl.uniform1f(U.uPoint, 0.0);
+  gl.uniform1f(U.uRim, 0.0);
 
   if (B.conn.n > 0) {
     gl.uniform1f(U.uAlpha, 0.2);
