@@ -17,7 +17,7 @@ Even if you have **never written a single line of code in your life**, you can r
 * Make a new folder on your Desktop and call it `flowers`.
 * In VS Code, click **File → Open Folder** and pick that `flowers` folder.
 * Click the **New File** icon on the left sidebar and name it `index.html`.
-* Open **`botanical-point-lines.html`** here on GitHub, click the **Copy raw file** button (the little overlapping squares icon at the top-right of the code box), and paste it into your empty `index.html` file.
+* Open **`index.html`** here on GitHub, click the **Copy raw file** button (the little overlapping squares icon at the top-right of the code box), and paste it into your empty file.
 * Press **`Ctrl + S`** (or **`Cmd + S`** on Mac) to save it.
 
 ### 3. Open It in Your Browser
@@ -27,7 +27,7 @@ Even if you have **never written a single line of code in your life**, you can r
 ---
 
 ## 🎮 How to Play With It
-* **Change flowers:** Click the buttons at the bottom, press your **Left / Right arrow keys**, or press **`1` to `8`** on your keyboard. The studio now includes a tulip scene.
+* **Change flowers:** Click the buttons at the bottom, press your **Left / Right arrow keys**, or press **`1` to `9`** on your keyboard. The studio opens on the blue water lily.
 * **Move around:** Move your mouse (or drag with one finger on your phone).
 * **Zoom in & out:** Scroll your mouse wheel (or pinch with two fingers).
 * **Freeze / unfreeze the wind:** Press **`Spacebar`**.
